@@ -11,7 +11,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
-#include "dobby.h"
+#include "And64InlineHook.hpp"
 
 struct Vector3 {
     float x, y, z;
@@ -223,6 +223,10 @@ void* main_thread(void*) {
         sleep(1);
     }
 
+    char log_buf[128];
+    snprintf(log_buf, sizeof(log_buf), "libil2cpp.so found at: 0x%lx", g_il2cpp_base);
+    write_log(log_buf);
+
     void* handle = dlopen("libil2cpp.so", RTLD_LAZY);
     if (handle) {
         il2cpp_resolve_icall = (void* (*)(const char*))dlsym(handle, "il2cpp_resolve_icall");
@@ -236,10 +240,10 @@ void* main_thread(void*) {
     Camera_get_main = (void* (*)())(g_il2cpp_base + OFFSET_CAMERA_MAIN);
     Camera_WorldToScreenPoint = (Vector3 (*)(void*, Vector3))(g_il2cpp_base + OFFSET_WORLD_TO_SCREEN);
 
-    DobbyHook((void*)(g_il2cpp_base + OFFSET_DASH_FILL), (void*)hook_DashCoolDownFill, (void**)&orig_DashCoolDownFill);
-    DobbyHook((void*)(g_il2cpp_base + OFFSET_ENEMY_UPDATE), (void*)hook_EnemyUpdate, (void**)&orig_EnemyUpdate);
-    DobbyHook((void*)(g_il2cpp_base + OFFSET_FITIEU_UPDATE), (void*)hook_FiTieuUpdate, (void**)&orig_FiTieuUpdate);
-    DobbyHook((void*)(g_il2cpp_base + OFFSET_FITIEU_GOLD), (void*)hook_FiTieuGoldenUpdate, (void**)&orig_FiTieuGoldenUpdate);
+    A64HookFunction((void*)(g_il2cpp_base + OFFSET_DASH_FILL), (void*)hook_DashCoolDownFill, (void**)&orig_DashCoolDownFill);
+    A64HookFunction((void*)(g_il2cpp_base + OFFSET_ENEMY_UPDATE), (void*)hook_EnemyUpdate, (void**)&orig_EnemyUpdate);
+    A64HookFunction((void*)(g_il2cpp_base + OFFSET_FITIEU_UPDATE), (void*)hook_FiTieuUpdate, (void**)&orig_FiTieuUpdate);
+    A64HookFunction((void*)(g_il2cpp_base + OFFSET_FITIEU_GOLD), (void*)hook_FiTieuGoldenUpdate, (void**)&orig_FiTieuGoldenUpdate);
 
     write_log("All hooks + ESP 2D ready!");
     return nullptr;
@@ -250,4 +254,3 @@ void lib_main() {
     pthread_t ptid;
     pthread_create(&ptid, nullptr, main_thread, nullptr);
 }
-
